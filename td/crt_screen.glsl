@@ -15,10 +15,10 @@ void main() {
 	vec2 res = uTD2DInfos[0].res.zw;
 	vec2 uv = vUV.st;
 	vec3 col = texture(sTD2DInputs[0], uv).rgb;
-	float k = res.y / 720.;
+	float k = min(res.x, res.y) / 720.;   // 短辺 720 画素のときを 1 とする
 	float D = uDecay;
 	float y = uv.y * res.y;
-	float line = floor(uv.y * 720.);
+	float line = floor(uv.y * res.y / k);
 	float fr = floor(uTime * 30.);
 
 	// 走査線の縞

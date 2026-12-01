@@ -11,6 +11,7 @@
   - 走査線のずれ・色にじみが強まる・面が消えて輪郭だけ残る・色が抜ける・縞と粒と横線が増える。途切れの間はその帯が砂嵐になり、つなぎ目で画面が縦に流れる。最後の 2 秒は砂嵐から黒へ
   - 書き出し: `op('/project1/crt_tick').module.start_render()` → `out/decay_video.mov`（ProRes・1280×960・60fps、t = フレーム番号/60 のオフライン描画）
   - 音と合わせる: `ffmpeg -i out/decay_video.mov -i out/decay.wav -c:v libx264 -crf 24 -pix_fmt yuv420p -c:a aac -b:a 320k -shortest out/decay.mp4`
+  - 縦長（Instagram・TikTok）: `build_decay(**PORTRAIT)`（720×1280、花は中央）で書き出し、`ffmpeg -i out/decay_portrait_video.mov -i out/decay.wav -vf "scale=1080:1920:flags=lanczos,format=yuv420p" -c:v libx264 -crf 24 -c:a aac -b:a 320k -shortest out/decay-portrait.mp4`。シェーダーの画素の量は短辺 720 画素を 1 とするので、縦長でも横長と同じ細かさになる
 - 解像度は 1280×960。TouchDesigner Non-Commercial の上限 1280 に収めた
 
 ## 再現

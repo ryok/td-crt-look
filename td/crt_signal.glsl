@@ -8,7 +8,7 @@
 //   uDrop = (y0, y1, 強さ, 0): 途切れ。その帯の走査線が大きくずれて砂嵐になる
 //   uSplice: 周の頭のつなぎ目（1 → 0 に減衰）。画面が縦に流れる
 //   uEnd: 最後の余韻（0 → 1）。砂嵐から黒へ
-// 4 つとも 0 なら再現の見た目のまま。画素の量は 720 行のときの値で、res.y/720 倍する
+// 4 つとも 0 なら再現の見た目のまま。画素の量は 720 行のときの値で、短辺/720 倍する
 
 uniform float uTime;
 uniform float uJitter;   // 走査線のずれの大きさ（画素）
@@ -61,14 +61,14 @@ vec3 ramp(float v) {
 
 void main() {
 	vec2 res = uTD2DInfos[0].res.zw;
-	float k = res.y / 720.;
+	float k = min(res.x, res.y) / 720.;   // 短辺 720 画素のときを 1 とする
 	vec2 px = 1. / res;
 	vec2 uv = vUV.st;
 	float D = uDecay;
 
 	// つなぎ目: 画面が縦に流れる
 	uv.y = fract(uv.y + uSplice * uSplice * .35 * D);
-	float line = floor(uv.y * 720.);              // 720 本の走査線として数える
+	float line = floor(uv.y * res.y / k);              // 走査線（短辺 720 本ぶんの細かさ。縦長 720×1280 なら 1280 本）
 
 	// 走査線ごとの横ずれ: 細かいざらつき＋行をまたいで波打つ揺れ＋ときどき帯でまとめてずれる
 	float fr = floor(uTime * 30.);

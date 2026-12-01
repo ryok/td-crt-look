@@ -34,6 +34,8 @@ ROOT = os.path.dirname(HERE)
 SPEC = os.path.join(ROOT, 'score', 'decay.json')
 OUT = os.path.join(ROOT, 'out', 'decay_video.mov')
 RES = (1280, 960)        # 4:3。TouchDesigner Non-Commercial の上限（1280）に収める
+# 縦長（Instagram・TikTok）: 720×1280 で書き出して 1080×1920 に拡大する。花は中央に、少し引く
+PORTRAIT = dict(res=(720, 1280), out=os.path.join(ROOT, 'out', 'decay_portrait_video.mov'), cx=0.0, cy=-0.3, cam_tz=2.6)
 FPS = 60
 
 TICK = r'''
@@ -95,7 +97,8 @@ def onFrameStart(frame):
 '''
 
 
-def build_decay(res=RES):
+def build_decay(res=RES, out=OUT, cx=0.35, cy=0.0, cam_tz=2.2):
+    """横長: build_decay()。縦長: build_decay(**PORTRAIT)"""
     p = tb.get_parent('/project1')
     spec = json.load(open(SPEC))
     P = os.path.join(HERE, 'build_crt.py')
@@ -107,7 +110,7 @@ def build_decay(res=RES):
         res=res, t=f"{c}['t']", tl=f"{c}['tl']",
         signal_extra=[('uDecay', f"{c}['d']"), ('uDrop', (f"{c}['dy0']", f"{c}['dy1']", f"{c}['ds']", 0)),
                       ('uSplice', f"{c}['splice']"), ('uEnd', f"{c}['end']")],
-        screen_extra=[('uDecay', f"{c}['d']")])
+        screen_extra=[('uDecay', f"{c}['d']")], cx=cx, cy=cy, cam_tz=cam_tz)
 
     clock = tb.ensure(p, 'crt_clock', 'constantCHOP', -800, -100)
     clock.seq.const.numBlocks = 8
@@ -116,7 +119,7 @@ def build_decay(res=RES):
     tb.set_pars(tick, {'framestart': True, 'active': True})
     tick.module.set_clock(0.)
     tb.ensure(p, 'crt_rec', 'moviefileoutTOP', 850, 300, inputs=['crt_out'], pars={
-        'type': 'movie', 'videocodec': 'prores', 'fps': FPS, 'record': False, 'file': OUT})
+        'type': 'movie', 'videocodec': 'prores', 'fps': FPS, 'record': False, 'file': out})
     return {'ok': True, 'totalSec': spec['totalSec'], 'frames': round(spec['totalSec'] * FPS),
             'clock': [ch.name for ch in clock.chans()],
             'errors': {n.name: n.errors() for n in p.children if n.name.startswith('crt_') and n.errors()}}

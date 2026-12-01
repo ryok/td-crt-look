@@ -75,8 +75,9 @@ def _glsl(p, name, src_file, x, y, inp, uniforms, res):
     return n
 
 
-def build_crt(res=RES, t='absTime.seconds', tl='absTime.seconds', signal_extra=(), screen_extra=()):
-    """res: 出力の解像度。t: シェーダーの時刻の式。tl: 花の動きの時刻の式（作品ではループ内の時刻）。
+def build_crt(res=RES, t='absTime.seconds', tl='absTime.seconds', signal_extra=(), screen_extra=(),
+              cx=0.35, cy=0.0, cam_tz=2.2):
+    """res: 出力の解像度。cx, cy: 花の中心の位置（横長は右寄り、縦長は中央）。cam_tz: カメラの距離。t: シェーダーの時刻の式。tl: 花の動きの時刻の式（作品ではループ内の時刻）。
     signal_extra / screen_extra: 各シェーダーに足す uniform（作品の傷み。build_decay.py が渡す）"""
     p = tb.get_parent('/project1')
     for c in list(p.children):
@@ -111,13 +112,13 @@ def build_crt(res=RES, t='absTime.seconds', tl='absTime.seconds', signal_extra=(
         'instancesx': 'sx', 'instancesy': 'sy', 'instancesz': 'sz',
         'material': mat.name,
         # ゆっくり回りながら、画面の右寄りを漂う（元の動画の構図）
-        'tx': ('expr', f'0.35 + 0.15*math.sin(({tl})*0.11)'),
-        'ty': ('expr', f'0.15*math.sin(({tl})*0.07)'),
+        'tx': ('expr', f'{cx} + 0.15*math.sin(({tl})*0.11)'),
+        'ty': ('expr', f'{cy} + 0.15*math.sin(({tl})*0.07)'),
         'rx': ('expr', f'18*math.sin(({tl})*0.17)'),
         'ry': ('expr', f'-35 + 15*math.sin(({tl})*0.13)'),
         'rz': ('expr', f'({tl})*7'),
     })
-    tb.ensure(p, 'crt_cam', 'cameraCOMP', -600, 0, pars={'tz': 2.2, 'fov': 50})
+    tb.ensure(p, 'crt_cam', 'cameraCOMP', -600, 0, pars={'tz': cam_tz, 'fov': 50})
     tb.ensure(p, 'crt_light', 'lightCOMP', -600, -150, pars={'tx': 2, 'ty': 3, 'tz': 5})
     tb.ensure(p, 'crt_render', 'renderTOP', -400, 300, res=res,
               pars={'camera': 'crt_cam', 'geometry': 'crt_geo', 'lights': 'crt_light',
@@ -125,8 +126,8 @@ def build_crt(res=RES, t='absTime.seconds', tl='absTime.seconds', signal_extra=(
 
     _glsl(p, 'crt_signal', 'crt_signal.glsl', -200, 300, 'crt_render',
           [('uTime', t), ('uJitter', 4.0), ('uCA', 2.0), ('uEdge', 1.1), ('uFill', .12), *signal_extra], res)
-    # 画素で決めた量（ずれ・にじみ・縞の周期・にじみ光）は、720 行のときの値。シェーダー側で res.y/720 倍する
-    tb.ensure(p, 'crt_bloom_blur', 'blurTOP', 0, 450, inputs=['crt_signal'], pars={'size': 28 * res[1] / 720})
+    # 画素で決めた量（ずれ・にじみ・縞の周期・にじみ光）は、720 行のときの値。シェーダー側で 短辺/720 倍する（縦長でも画素の細かさを横長と揃える）
+    tb.ensure(p, 'crt_bloom_blur', 'blurTOP', 0, 450, inputs=['crt_signal'], pars={'size': 28 * min(res) / 720})
     tb.ensure(p, 'crt_bloom_lvl', 'levelTOP', 150, 450, inputs=['crt_bloom_blur'], pars={'brightness1': .45})
     tb.ensure(p, 'crt_bloom_add', 'compositeTOP', 300, 300, inputs=['crt_signal', 'crt_bloom_lvl'],
               pars={'operand': 'add'})
